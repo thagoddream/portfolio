@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Godfred Yankey — Field Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0F1417;
+    --panel:#161D22;
+    --panel-2:#1B242A;
+    --line:#2A3940;
+    --line-bright:#3A4C54;
+    --accent:#E8A33D;
+    --accent-dim:#8A6A34;
+    --accent-glow:rgba(232,163,61,0.35);
+    --good:#5FBF7A;
+    --text:#EDEFF0;
+    --muted:#8B9AA3;
+    --muted-2:#5F6E76;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  html{ scroll-behavior:smooth; }
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Sans',sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--accent); color:#0F1417; }
+
+  .grid-bg{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    opacity:0.22;
+  }
+  .scan{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:linear-gradient(180deg, transparent 0%, rgba(232,163,61,0.03) 50%, transparent 100%);
+    background-size:100% 240px;
+    animation:scan-move 9s linear infinite;
+    opacity:0.6;
+  }
+  @keyframes scan-move{ 0%{ background-position:0 -240px; } 100%{ background-position:0 100vh; } }
+
+  .container{ max-width:920px; margin:0 auto; padding:0 24px; position:relative; z-index:1;}
+  a{ color:var(--accent); }
+  .mono{ font-family:'IBM Plex Mono',monospace; }
+  .eyebrow{ font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); }
+
+  /* reveal-on-scroll */
+  .reveal{ opacity:0; transform:translateY(16px); transition:opacity .6s ease, transform .6s ease; }
+  .reveal.in{ opacity:1; transform:translateY(0); }
+
+  /* ===== NAV ===== */
+  nav{ position:sticky; top:0; z-index:10; background:rgba(15,20,23,0.88); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); }
+  nav .container{ display:flex; align-items:center; justify-content:space-between; height:56px; }
+  .nav-id{ font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--muted); display:flex; align-items:center; gap:8px; }
+  .nav-id b{ color:var(--text); font-weight:600; }
+  .nav-pulse{ width:6px; height:6px; border-radius:50%; background:var(--good); box-shadow:0 0 6px var(--good); animation:pulse 2s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{ opacity:1; transform:scale(1);} 50%{ opacity:.4; transform:scale(0.7);} }
+  .nav-links{ display:flex; gap:28px; list-style:none; margin:0; padding:0; }
+  .nav-links a{ color:var(--muted); text-decoration:none; font-size:13px; font-family:'IBM Plex Mono',monospace; letter-spacing:0.02em; transition:color .15s ease; position:relative; }
+  .nav-links a::after{ content:''; position:absolute; left:0; bottom:-4px; width:0; height:1px; background:var(--accent); transition:width .2s ease; }
+  .nav-links a:hover{ color:var(--accent); }
+  .nav-links a:hover::after{ width:100%; }
+  @media (max-width:640px){ .nav-links{ gap:16px; } .nav-links span.sep{display:none;} }
+
+  /* ===== NAMEPLATE HERO ===== */
+  .nameplate-wrap{ padding:56px 0 40px; }
+  .nameplate{
+    border:1px solid var(--line-bright); background:linear-gradient(180deg, var(--panel), var(--panel-2));
+    border-radius:var(--radius); position:relative; padding:36px 36px 28px;
+    transition:border-color .3s ease, box-shadow .3s ease;
+  }
+  .nameplate:hover{ border-color:var(--accent-dim); box-shadow:0 0 40px -20px var(--accent-glow); }
+  .nameplate::before, .nameplate::after, .nameplate .rivet-bl, .nameplate .rivet-br{
+    content:''; position:absolute; width:6px; height:6px; border-radius:50%;
+    background:var(--muted-2); box-shadow: inset 0 1px 1px rgba(0,0,0,0.6);
+  }
+  .nameplate::before{ top:10px; left:10px; } .nameplate::after{ top:10px; right:10px; }
+  .nameplate .rivet-bl{ bottom:10px; left:10px; } .nameplate .rivet-br{ bottom:10px; right:10px; }
+
+  .status-row{ display:flex; align-items:center; gap:8px; margin-bottom:22px; }
+  .status-dot{ width:8px; height:8px; border-radius:50%; background:var(--good); box-shadow:0 0 8px var(--good); animation:pulse 2.4s ease-in-out infinite; }
+  .status-text{ font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.14em; color:var(--good); text-transform:uppercase; }
+
+  h1.name{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(32px,5vw,52px); margin:0 0 6px; letter-spacing:-0.01em; }
+  .role-line{ font-size:16px; color:var(--muted); margin:0 0 24px; max-width:560px; }
+  .role-line b{ color:var(--text); font-weight:500; }
+
+  .spec-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--line); border:1px solid var(--line); margin-top:8px; }
+  .spec{ background:var(--panel); padding:14px 16px; transition:background .2s ease; }
+  .spec:hover{ background:var(--panel-2); }
+  .spec .k{ font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.1em; color:var(--muted-2); text-transform:uppercase; margin-bottom:4px;}
+  .spec .v{ font-size:14px; color:var(--text); font-weight:500; }
+  @media (max-width:640px){ .spec-grid{ grid-template-columns:repeat(2,1fr);} }
+
+  /* ===== SECTION HEADER ===== */
+  section{ padding:64px 0; border-top:1px solid var(--line); }
+  section:first-of-type{ border-top:none; }
+  .sec-head{ display:flex; align-items:baseline; gap:14px; margin-bottom:8px; }
+  .sec-num{ font-family:'IBM Plex Mono',monospace; color:var(--accent-dim); font-size:13px; }
+  h2{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:26px; margin:0; letter-spacing:-0.01em; }
+  .sec-sub{ color:var(--muted); font-size:14px; margin:0 0 32px; max-width:560px; }
+
+  /* ===== PILLARS ===== */
+  .pillars{ display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--line); border:1px solid var(--line);}
+  .pillar{ background:var(--panel); padding:22px 18px; transition:background .2s ease, transform .2s ease; }
+  .pillar:hover{ background:var(--panel-2); transform:translateY(-2px); }
+  .pillar .tag{ font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--accent); letter-spacing:0.1em; text-transform:uppercase; }
+  .pillar h3{ font-size:15px; margin:8px 0 6px; font-weight:600; }
+  .pillar p{ font-size:12.5px; color:var(--muted); margin:0; }
+  @media (max-width:760px){ .pillars{ grid-template-columns:repeat(2,1fr);} }
+
+  /* ===== MOMENTUM CHART ===== */
+  .chart-panel{ background:var(--panel); border:1px solid var(--line); padding:22px; margin-bottom:32px; border-radius:var(--radius); }
+  .chart-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px; }
+  .chart-head .label{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; }
+  .chart-head .count{ font-family:'IBM Plex Mono',monospace; font-size:20px; color:var(--accent); }
+  .chart-svg{ width:100%; height:120px; display:block; }
+  .chart-bar{ fill:var(--accent-dim); transition:fill .2s ease; }
+  .chart-bar:hover{ fill:var(--accent); }
+  .chart-empty{ font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--muted-2); text-align:center; padding:30px 0; }
+
+  /* ===== WORK CARDS ===== */
+  .work-list{ display:flex; flex-direction:column; gap:1px; background:var(--line); border:1px solid var(--line); }
+  .work-item{ background:var(--panel); padding:20px 22px; display:grid; grid-template-columns:100px 1fr; gap:20px; transition:background .2s ease; position:relative; }
+  .work-item:hover{ background:var(--panel-2); }
+  .work-item .idx{ font-family:'IBM Plex Mono',monospace; color:var(--muted-2); font-size:12px; padding-top:2px; }
+  .work-item h3{ font-size:16px; margin:0 0 6px; font-weight:600; }
+  .work-item p{ font-size:13.5px; color:var(--muted); margin:0 0 8px; }
+  .work-item .meta{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--accent-dim); letter-spacing:0.04em; }
+  .work-item .del{ position:absolute; right:16px; top:16px; font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--muted-2); cursor:pointer; background:none; border:none; opacity:0; transition:opacity .15s ease; }
+  .work-item:hover .del{ opacity:1; }
+  .work-item .del:hover{ color:#C1543D; }
+  @media (max-width:640px){ .work-item{ grid-template-columns:1fr; } .work-item .idx{ display:none; } }
+
+  /* ===== FORMS (shared) ===== */
+  .form-panel{ display:flex; flex-direction:column; gap:10px; background:var(--panel); border:1px solid var(--line); padding:18px; margin-bottom:24px; border-radius:var(--radius); }
+  .form-panel .row{ display:flex; gap:10px; flex-wrap:wrap; }
+  .form-panel input, .form-panel textarea{
+    background:var(--panel-2); border:1px solid var(--line-bright); color:var(--text);
+    font-family:'IBM Plex Sans',sans-serif; font-size:13.5px; padding:9px 11px;
+    border-radius:var(--radius); flex:1; min-width:160px; transition:border-color .15s ease;
+  }
+  .form-panel input:focus, .form-panel textarea:focus{ outline:none; border-color:var(--accent-dim); }
+  .form-panel textarea{ resize:vertical; min-height:56px; width:100%; }
+  .form-panel button{
+    background:var(--accent); color:#0F1417; border:none; font-weight:600;
+    font-size:13px; padding:10px 18px; border-radius:var(--radius); cursor:pointer;
+    font-family:'IBM Plex Mono',monospace; letter-spacing:0.03em; align-self:flex-start;
+    transition:background .15s ease, transform .1s ease;
+  }
+  .form-panel button:hover{ background:#f0b458; }
+  .form-panel button:active{ transform:scale(0.97); }
+  .form-panel .hint{ font-size:11.5px; color:var(--muted-2); }
+  .toggle-form{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--muted); background:none; border:1px dashed var(--line-bright); padding:8px 14px; border-radius:var(--radius); cursor:pointer; margin-bottom:18px; transition:border-color .15s ease, color .15s ease; }
+  .toggle-form:hover{ border-color:var(--accent-dim); color:var(--accent); }
+
+  /* ===== LOG ===== */
+  .log-entries{ display:flex; flex-direction:column; gap:0; }
+  .log-entry{ border-left:2px solid var(--line-bright); padding:2px 0 22px 20px; position:relative; }
+  .log-entry::before{ content:''; position:absolute; left:-5px; top:4px; width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 6px var(--accent-glow); }
+  .log-entry .date{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--accent-dim); margin-bottom:4px; }
+  .log-entry h4{ font-size:15px; margin:0 0 4px; font-weight:600; }
+  .log-entry p{ font-size:13.5px; color:var(--muted); margin:0; white-space:pre-wrap; }
+  .log-entry .del{ position:absolute; right:0; top:2px; font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--muted-2); cursor:pointer; background:none; border:none; }
+  .log-entry .del:hover{ color:#C1543D; }
+  .empty-log{ color:var(--muted-2); font-size:13px; font-family:'IBM Plex Mono',monospace; padding:20px 0; }
+
+  /* ===== FOOTER ===== */
+  footer{ padding:56px 0 80px; border-top:1px solid var(--line); }
+  .contact-grid{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:24px; }
+  .foot-note{ margin-top:40px; font-size:11.5px; color:var(--muted-2); font-family:'IBM Plex Mono',monospace; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+    html{ scroll-behavior:auto; }
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="scan"></div>
+
+<nav>
+  <div class="container">
+    <div class="nav-id"><span class="nav-pulse"></span>GY<span class="sep">·</span> <b>FIELD LOG</b></div>
+    <ul class="nav-links">
+      <li><a href="#pillars">Focus</a></li>
+      <li><a href="#work">Work</a></li>
+      <li><a href="#log">Log</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="nameplate-wrap reveal">
+    <div class="nameplate" id="hero">
+      <div class="rivet-tl"></div><div class="rivet-tr"></div><div class="rivet-bl"></div><div class="rivet-br"></div>
+      <div class="status-row"><div class="status-dot"></div><div class="status-text" id="heroStatus"></div></div>
+      <h1 class="name" id="heroName"></h1>
+      <p class="role-line" id="heroRole"></p>
+      <div class="spec-grid" id="heroSpecs"></div>
+    </div>
+  </div>
+
+  <section id="pillars">
+    <div class="reveal">
+      <div class="sec-head"><span class="sec-num">01</span><h2>Focus Areas</h2></div>
+      <p class="sec-sub">The four things everything else gets weighed against.</p>
+    </div>
+    <div class="pillars reveal" id="pillarGrid"></div>
+  </section>
+
+  <section id="work">
+    <div class="reveal">
+      <div class="sec-head"><span class="sec-num">02</span><h2>Selected Work</h2></div>
+      <p class="sec-sub">A running record of engineering and research work — the evidence, not the pitch.</p>
+    </div>
+    <button class="toggle-form reveal" onclick="toggleForm('workForm')">+ add work entry</button>
+    <div class="form-panel reveal" id="workForm" style="display:none;">
+      <div class="row">
+        <input type="text" id="workTitle" placeholder="Title — e.g. 'Site P&ID review'">
+        <input type="text" id="workMeta" placeholder="Tag — e.g. 'RELIABILITY / DOCS'">
+      </div>
+      <textarea id="workDesc" placeholder="One or two lines of description"></textarea>
+      <div class="row" style="align-items:center;">
+        <button onclick="addWork()">Add to Work</button>
+        <span class="hint" id="workHint"></span>
+      </div>
+    </div>
+    <div class="work-list reveal" id="workList"></div>
+  </section>
+
+  <section id="log">
+    <div class="reveal">
+      <div class="sec-head"><span class="sec-num">03</span><h2>Progress Log</h2></div>
+      <p class="sec-sub">Updated as things happen — the momentum chart below reflects entries logged over time.</p>
+    </div>
+
+    <div class="chart-panel reveal">
+      <div class="chart-head">
+        <span class="label">Log Activity — Last 6 Months</span>
+        <span class="count" id="chartCount">0 entries</span>
+      </div>
+      <div id="chartHolder"><div class="chart-empty">Log an entry below to start the chart.</div></div>
+    </div>
+
+    <div class="form-panel reveal">
+      <div class="row"><input type="text" id="entryTitle" placeholder="What happened — e.g. 'Submitted MSc application'"></div>
+      <textarea id="entryBody" placeholder="A line or two of detail (optional)"></textarea>
+      <div class="row" style="align-items:center;">
+        <button onclick="addEntry()">Log Entry</button>
+        <span class="hint" id="saveHint"></span>
+      </div>
+    </div>
+
+    <div class="log-entries reveal" id="logEntries"><div class="empty-log">Loading log…</div></div>
+  </section>
+
+  <footer id="contact" class="reveal">
+    <div class="sec-head"><span class="sec-num">04</span><h2>Contact</h2></div>
+    <div class="contact-grid">
+      <div>
+        <div class="eyebrow" style="margin-bottom:8px;">Reach out</div>
+        <p style="margin:0; color:var(--muted); font-size:14px;">
+          Open to research collaboration, pilot conversations, and anything at the intersection<br>
+          of industrial reliability and applied AI.
+        </p>
+      </div>
+    </div>
+    <div class="foot-note">FIELD LOG — GODFRED YANKEY · UPDATED CONTINUOUSLY</div>
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   EDIT-ME CONFIG
+   Everything in this object is safe to edit by hand — change
+   the text below and refresh the page to update the site.
+   Work items and Progress Log entries are NOT here; those are
+   managed live through the on-page forms and persist automatically.
+   ============================================================ */
+const CONFIG = {
+  status: "Operational — Building",
+  name: "Godfred Yankey",
+  role: `<b>Maintenance &amp; Project Engineer</b> building toward industrial reliability systems
+    for infrastructure that most of the world's AI never reaches. Currently at
+    Solar Nitro Ghana Limited, Dixcove — and building in the open toward what's next.`,
+  specs: [
+    { k: "Location", v: "Dixcove, Ghana" },
+    { k: "Domain", v: "Industrial Reliability" },
+    { k: "Research", v: "Anomaly Detection" },
+    { k: "Status", v: "MSc In Progress" }
+  ],
+  pillars: [
+    { tag: "Career", title: "Industrial Engineering", body: "Maintenance, reliability, and project engineering across a safety-critical manufacturing site." },
+    { tag: "Research", title: "Applied AI", body: "Self-supervised, few-shot anomaly detection for industrial assets with sparse failure data." },
+    { tag: "Venture", title: "Reliability Systems", body: "Building toward brownfield-first, low-connectivity predictive maintenance tools." },
+    { tag: "Discipline", title: "Continuous Learning", body: "Structured, protected time dedicated to research, study, and long-horizon skill building." }
+  ],
+  seedWork: [
+    { year: "2026", title: "9-Meter Industrial Flue Stack — Engineering Review", body: "First-principles structural and stability calculations, fabrication drawing, and full engineering review for a site flue stack installation.", meta: "STRUCTURAL / FABRICATION" },
+    { year: "2026", title: "MSc Research Proposal — Self-Supervised Few-Shot Anomaly Detection", body: "Full research proposal for safety-critical industrial assets, targeting an MSc in Electrical & Electronic Engineering.", meta: "RESEARCH / AI-ML" },
+    { year: "2025–26", title: "Management of Change Documentation — Bulk Emulsion Plant", body: "Full MOC package for a permanent process modification, including a 5×5 risk matrix and before/after risk visualization.", meta: "RISK / PROCESS SAFETY" },
+    { year: "2025", title: "Preventive Maintenance Master Systems", body: "Multi-sheet PM planning and tracking systems covering 30+ assets across six maintenance teams, with predictive next-due scheduling.", meta: "RELIABILITY / DOCUMENTATION" }
+  ]
+};
+
+/* ---------- render hero / pillars from CONFIG ---------- */
+document.getElementById('heroStatus').textContent = CONFIG.status;
+document.getElementById('heroName').textContent = CONFIG.name;
+document.getElementById('heroRole').innerHTML = CONFIG.role;
+document.getElementById('heroSpecs').innerHTML = CONFIG.specs.map(s => `
+  <div class="spec"><div class="k">${escapeHtml(s.k)}</div><div class="v">${escapeHtml(s.v)}</div></div>
+`).join('');
+document.getElementById('pillarGrid').innerHTML = CONFIG.pillars.map(p => `
+  <div class="pillar"><div class="tag">${escapeHtml(p.tag)}</div><h3>${escapeHtml(p.title)}</h3><p>${escapeHtml(p.body)}</p></div>
+`).join('');
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.innerText = str == null ? '' : str;
+  return div.innerHTML;
+}
+
+function toggleForm(id){
+  const el = document.getElementById(id);
+  el.style.display = (el.style.display === 'none' || !el.style.display) ? 'flex' : 'none';
+}
+
+/* ---------- WORK: seeded once, then persisted/editable ---------- */
+async function seedWorkIfEmpty(){
+  try{
+    const list = await window.storage.list('work:');
+    if(list && list.keys && list.keys.length > 0) return;
+  }catch(e){ /* proceed to seed */ }
+  for(let i=0;i<CONFIG.seedWork.length;i++){
+    const w = CONFIG.seedWork[i];
+    const ts = Date.now() - (CONFIG.seedWork.length - i) * 1000;
+    try{
+      await window.storage.set('work:' + ts, JSON.stringify({ ...w, ts }));
+    }catch(e){ /* ignore */ }
+  }
+}
+
+async function loadWork(){
+  const container = document.getElementById('workList');
+  try{
+    const list = await window.storage.list('work:');
+    if(!list || !list.keys || list.keys.length === 0){
+      container.innerHTML = '<div class="empty-log" style="padding:16px 22px;">No work entries yet.</div>';
+      return;
+    }
+    const items = [];
+    for(const key of list.keys){
+      try{
+        const res = await window.storage.get(key);
+        if(res && res.value) items.push({ key, data: JSON.parse(res.value) });
+      }catch(e){}
+    }
+    items.sort((a,b) => (b.data.ts||0) - (a.data.ts||0));
+    container.innerHTML = items.map(it => `
+      <div class="work-item">
+        <button class="del" onclick="deleteWork('${it.key}')">remove</button>
+        <div class="idx">${escapeHtml(it.data.year || '')}</div>
+        <div>
+          <h3>${escapeHtml(it.data.title)}</h3>
+          <p>${escapeHtml(it.data.body)}</p>
+          <div class="meta">${escapeHtml(it.data.meta || '')}</div>
+        </div>
+      </div>
+    `).join('');
+  }catch(err){
+    container.innerHTML = '<div class="empty-log" style="padding:16px 22px;">No work entries yet.</div>';
+  }
+}
+
+async function addWork(){
+  const titleEl = document.getElementById('workTitle');
+  const metaEl = document.getElementById('workMeta');
+  const descEl = document.getElementById('workDesc');
+  const hint = document.getElementById('workHint');
+  const title = titleEl.value.trim();
+  if(!title){ hint.textContent = 'Add a title first.'; return; }
+  const now = new Date();
+  const data = { title, body: descEl.value.trim(), meta: metaEl.value.trim(), year: String(now.getFullYear()), ts: now.getTime() };
+  try{
+    const result = await window.storage.set('work:' + now.getTime(), JSON.stringify(data));
+    if(result){
+      titleEl.value=''; metaEl.value=''; descEl.value='';
+      hint.textContent = 'Added.';
+      setTimeout(()=>{ hint.textContent=''; }, 1600);
+      loadWork();
+    }else{ hint.textContent = 'Could not save — try again.'; }
+  }catch(e){ hint.textContent = 'Could not save — try again.'; }
+}
+
+async function deleteWork(key){
+  try{ await window.storage.delete(key); loadWork(); }catch(e){}
+}
+
+/* ---------- LOG: entries + momentum chart ---------- */
+async function loadEntries(){
+  const container = document.getElementById('logEntries');
+  let entries = [];
+  try{
+    const list = await window.storage.list('log:');
+    if(list && list.keys && list.keys.length > 0){
+      for(const key of list.keys){
+        try{
+          const res = await window.storage.get(key);
+          if(res && res.value) entries.push({ key, data: JSON.parse(res.value) });
+        }catch(e){}
+      }
+    }
+  }catch(err){}
+
+  entries.sort((a,b) => b.data.ts - a.data.ts);
+
+  if(entries.length === 0){
+    container.innerHTML = '<div class="empty-log">No entries yet — log the first milestone above.</div>';
+  }else{
+    container.innerHTML = entries.map(e => `
+      <div class="log-entry">
+        <button class="del" onclick="deleteEntry('${e.key}')">remove</button>
+        <div class="date">${e.data.dateLabel}</div>
+        <h4>${escapeHtml(e.data.title)}</h4>
+        ${e.data.body ? `<p>${escapeHtml(e.data.body)}</p>` : ''}
+      </div>
+    `).join('');
+  }
+  renderChart(entries.map(e => e.data.ts));
+}
+
+function renderChart(timestamps){
+  const holder = document.getElementById('chartHolder');
+  const countEl = document.getElementById('chartCount');
+  countEl.textContent = timestamps.length + (timestamps.length === 1 ? ' entry' : ' entries');
+  if(timestamps.length === 0){
+    holder.innerHTML = '<div class="chart-empty">Log an entry below to start the chart.</div>';
+    return;
+  }
+  const now = new Date();
+  const buckets = [];
+  for(let i=5;i>=0;i--){
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    buckets.push({ label: d.toLocaleDateString(undefined,{month:'short'}), y: d.getFullYear(), m: d.getMonth(), count:0 });
+  }
+  timestamps.forEach(ts => {
+    const d = new Date(ts);
+    const b = buckets.find(b => b.y === d.getFullYear() && b.m === d.getMonth());
+    if(b) b.count++;
+  });
+  const max = Math.max(1, ...buckets.map(b => b.count));
+  const w = 560, h = 120, barW = 56, gap = 20;
+  const totalW = buckets.length * (barW+gap) - gap;
+  const startX = (w - totalW)/2;
+  let bars = '';
+  buckets.forEach((b,i) => {
+    const barH = Math.max(3, (b.count/max) * 78);
+    const x = startX + i*(barW+gap);
+    const y = h - barH - 22;
+    bars += `<rect class="chart-bar" x="${x}" y="${y}" width="${barW}" height="${barH}" rx="1"><title>${b.label}: ${b.count}</title></rect>`;
+    bars += `<text x="${x+barW/2}" y="${h-6}" text-anchor="middle" fill="var(--muted-2)" font-family="IBM Plex Mono, monospace" font-size="10">${b.label}</text>`;
+    if(b.count>0) bars += `<text x="${x+barW/2}" y="${y-6}" text-anchor="middle" fill="var(--accent)" font-family="IBM Plex Mono, monospace" font-size="11">${b.count}</text>`;
+  });
+  holder.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${bars}</svg>`;
+}
+
+async function addEntry(){
+  const titleEl = document.getElementById('entryTitle');
+  const bodyEl = document.getElementById('entryBody');
+  const hint = document.getElementById('saveHint');
+  const title = titleEl.value.trim();
+  const body = bodyEl.value.trim();
+  if(!title){ hint.textContent = 'Add a title first.'; return; }
+  const now = new Date();
+  const key = 'log:' + now.getTime();
+  const dateLabel = now.toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' });
+  const data = { title, body, ts: now.getTime(), dateLabel };
+  try{
+    const result = await window.storage.set(key, JSON.stringify(data));
+    if(result){
+      titleEl.value = ''; bodyEl.value = '';
+      hint.textContent = 'Saved.';
+      setTimeout(()=>{ hint.textContent=''; }, 1800);
+      loadEntries();
+    }else{ hint.textContent = 'Could not save — try again.'; }
+  }catch(e){ hint.textContent = 'Could not save — try again.'; }
+}
+
+async function deleteEntry(key){
+  try{ await window.storage.delete(key); loadEntries(); }catch(e){}
+}
+
+/* ---------- scroll reveal ---------- */
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* ---------- init ---------- */
+(async function init(){
+  await seedWorkIfEmpty();
+  await loadWork();
+  await loadEntries();
+})();
+</script>
+</body>
+</html>
